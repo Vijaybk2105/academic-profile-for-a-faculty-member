@@ -1,0 +1,24 @@
+# Database files & private enquiries
+database/*.db
+database/*.db-journal
+database/*.db-wal
+database/*.db-shm
+database/*.sqlite
+database/*.sqlite3
+
+# Local environment & secrets
+.env
+.env.*
+!.env.example
+
+# Logs & temporary files
+*.log
+/logs/
+/tmp/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

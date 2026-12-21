@@ -1,28 +1,160 @@
 <?php
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/includes/bootstrap.php';
+require_once __DIR__ . '/includes/repositories.php';
+
 $pageTitle = 'Publications';
+$pageDescription = 'Searchable catalog of research publications, journals, conferences, and book chapters by ' . FACULTY_NAME . '.';
 $currentPage = 'publications.php';
+
+$searchQuery = is_string($_GET['q'] ?? null) ? trim($_GET['q']) : '';
+$selectedCategory = is_string($_GET['category'] ?? null) ? trim($_GET['category']) : 'all';
+$selectedYear = is_string($_GET['year'] ?? null) ? trim($_GET['year']) : 'all';
+
+$publications = [];
+$categories = [];
+$years = [];
+$dbError = '';
+
+try {
+    $categories = getPublicationCategories();
+    $years = getPublicationYears();
+    $publications = getPublications($searchQuery, $selectedCategory, $selectedYear);
+} catch (Throwable $exception) {
+    error_log('Publications page database error: ' . $exception->getMessage());
+    $dbError = 'Unable to load publications from the database right now. Please try again later.';
+}
+
 require_once __DIR__ . '/includes/header.php';
 ?>
-<section class="page-hero"><div class="container"><span class="eyebrow">Research Output</span><h1>Publications</h1><p>Selected demonstration publications across journals and conferences.</p></div></section>
+<section class="page-hero">
+    <div class="container">
+        <span class="eyebrow eyebrow-light">Research Output</span>
+        <h1>Publications</h1>
+        <p>Search and filter demonstration journal articles, conference papers, research papers, and book chapters stored in SQLite.</p>
+    </div>
+</section>
+
 <section class="section">
     <div class="container">
-        <div class="filter-bar">
-            <label for="publication-search">Search publications</label>
-            <input id="publication-search" type="search" placeholder="Search title, journal, or keyword">
-            <label for="publication-filter">Filter by category</label>
-            <select id="publication-filter"><option value="all">All categories</option><option value="international">International Journal</option><option value="national">National Journal</option><option value="conference">Conference</option><option value="research">Research Paper</option></select>
-        </div>
-        <p id="publication-count" class="result-count" aria-live="polite"></p>
-        <div class="publication-list" id="publication-list">
-            <article class="publication-card" data-category="international" data-search="explainable artificial intelligence healthcare decision systems international journal 2024"><span class="publication-type">International Journal</span><h2>Explainable AI for Healthcare Decision Support Systems</h2><p>Journal of Intelligent Computing Systems · 2024</p><div class="publication-meta"><span>DOI: 10.0000/demo.2024.001</span><span>Authors: A. Rao, M. Iyer</span></div></article>
-            <article class="publication-card" data-category="national" data-search="predictive analytics education student performance national journal 2023"><span class="publication-type">National Journal</span><h2>Predictive Analytics for Improving Student Performance</h2><p>Indian Journal of Educational Technology · 2023</p><div class="publication-meta"><span>DOI: 10.0000/demo.2023.014</span><span>Authors: A. Rao, S. Nair</span></div></article>
-            <article class="publication-card" data-category="conference" data-search="fairness bias machine learning conference 2023"><span class="publication-type">Conference Publication</span><h2>Evaluating Fairness and Bias in Machine Learning Models</h2><p>International Conference on Responsible Computing · 2023</p><div class="publication-meta"><span>DOI: 10.0000/demo.2023.027</span><span>Authors: A. Rao, P. Mehta</span></div></article>
-            <article class="publication-card" data-category="research" data-search="cloud software architecture quality research paper 2022"><span class="publication-type">Research Paper</span><h2>A Scalable Architecture for Cloud-Based Learning Platforms</h2><p>Research Advances in Software Engineering · 2022</p><div class="publication-meta"><span>DOI: 10.0000/demo.2022.039</span><span>Authors: A. Rao, K. Das</span></div></article>
-            <article class="publication-card" data-category="international" data-search="natural language processing academic feedback international journal 2021"><span class="publication-type">International Journal</span><h2>Natural Language Processing for Academic Feedback Analysis</h2><p>International Journal of Applied Computing · 2021</p><div class="publication-meta"><span>DOI: 10.0000/demo.2021.052</span><span>Authors: A. Rao, R. Singh</span></div></article>
-            <article class="publication-card" data-category="conference" data-search="privacy preserving educational analytics conference 2020"><span class="publication-type">Conference Publication</span><h2>Privacy-Preserving Analytics in Educational Environments</h2><p>National Conference on Emerging Technologies · 2020</p><div class="publication-meta"><span>DOI: 10.0000/demo.2020.063</span><span>Authors: A. Rao, T. Joseph</span></div></article>
-        </div>
-        <p class="empty-state" id="publication-empty" hidden>No publications match your search.</p>
+        <?php if ($dbError !== ''): ?>
+            <div class="alert alert-error" role="alert">
+                <?= icon('alert', 'icon icon-sm') ?>
+                <span><?= e($dbError) ?></span>
+            </div>
+        <?php else: ?>
+            <form class="filter-bar filter-bar-pub reveal-in" method="get" action="publications.php" id="publication-filter-form" role="search">
+                <div class="filter-field filter-field-search">
+                    <label for="publication-search">Search publications</label>
+                    <div class="input-with-icon">
+                        <?= icon('search', 'icon icon-sm') ?>
+                        <input
+                            id="publication-search"
+                            name="q"
+                            type="search"
+                            placeholder="Title, author, journal, DOI, or keyword..."
+                            value="<?= e($searchQuery) ?>"
+                            autocomplete="off"
+                        >
+                    </div>
+                </div>
+
+                <div class="filter-field">
+                    <label for="publication-category">Category</label>
+                    <select id="publication-category" name="category">
+                        <option value="all"<?= $selectedCategory === 'all' ? ' selected' : '' ?>>All categories</option>
+                        <?php foreach ($categories as $category): ?>
+                            <option value="<?= e($category) ?>"<?= $selectedCategory === $category ? ' selected' : '' ?>><?= e($category) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+
+                <div class="filter-field">
+                    <label for="publication-year">Year</label>
+                    <select id="publication-year" name="year">
+                        <option value="all"<?= $selectedYear === 'all' ? ' selected' : '' ?>>All years</option>
+                        <?php foreach ($years as $year): ?>
+                            <option value="<?= (int) $year ?>"<?= $selectedYear === (string) $year ? ' selected' : '' ?>><?= (int) $year ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+
+                <div class="filter-actions">
+                    <button class="button button-navy" type="submit">Apply</button>
+                    <a class="button button-ghost" href="publications.php" id="publication-reset">
+                        <?= icon('reset', 'icon icon-xs') ?>
+                        <span>Reset</span>
+                    </a>
+                </div>
+            </form>
+
+            <div class="results-toolbar">
+                <p id="publication-count" class="result-count" aria-live="polite">
+                    Showing <strong><?= count($publications) ?></strong> publication<?= count($publications) === 1 ? '' : 's' ?>
+                </p>
+                <span class="demo-pill">Illustrative DOI &amp; Records</span>
+            </div>
+
+            <div class="publication-list" id="publication-list">
+                <?php foreach ($publications as $pub): ?>
+                    <?php
+                    $doiLink = doiUrl($pub['doi'] ?? null);
+                    $externalLink = safeExternalUrl($pub['publication_url'] ?? null) ?? $doiLink;
+                    $searchIndex = strtolower(
+                        $pub['title'] . ' ' .
+                        $pub['authors'] . ' ' .
+                        $pub['journal_name'] . ' ' .
+                        $pub['publication_type'] . ' ' .
+                        $pub['publication_year'] . ' ' .
+                        ($pub['doi'] ?? '')
+                    );
+                    ?>
+                    <article
+                        class="publication-card reveal"
+                        data-category="<?= e($pub['publication_type']) ?>"
+                        data-year="<?= (int) $pub['publication_year'] ?>"
+                        data-search="<?= e($searchIndex) ?>"
+                    >
+                        <div class="publication-card-top">
+                            <span class="badge badge-type"><?= e($pub['publication_type']) ?></span>
+                            <span class="pub-year-tag"><?= (int) $pub['publication_year'] ?></span>
+                        </div>
+                        <h2><?= e($pub['title']) ?></h2>
+                        <p class="publication-venue"><?= icon('book', 'icon icon-xs') ?> <?= e($pub['journal_name']) ?></p>
+                        <div class="publication-meta">
+                            <span><?= icon('users', 'icon icon-xs') ?> <strong>Authors:</strong> <?= e($pub['authors']) ?></span>
+                            <?php if (!empty($pub['doi'])): ?>
+                                <span class="doi-code">
+                                    <strong>DOI:</strong>
+                                    <?php if ($doiLink !== null): ?>
+                                        <a href="<?= e($doiLink) ?>" target="_blank" rel="noopener noreferrer"><?= e($pub['doi']) ?></a>
+                                    <?php else: ?>
+                                        <?= e($pub['doi']) ?>
+                                    <?php endif; ?>
+                                </span>
+                            <?php endif; ?>
+                        </div>
+                        <?php if ($externalLink !== null): ?>
+                            <div class="publication-actions">
+                                <a class="button button-sm button-outline-navy" href="<?= e($externalLink) ?>" target="_blank" rel="noopener noreferrer">
+                                    <span>View Publication</span>
+                                    <?= icon('external', 'icon icon-xs') ?>
+                                </a>
+                            </div>
+                        <?php endif; ?>
+                    </article>
+                <?php endforeach; ?>
+            </div>
+
+            <div class="empty-state" id="publication-empty"<?= $publications !== [] ? ' hidden' : '' ?>>
+                <?= icon('search', 'icon icon-lg') ?>
+                <h3>No matching publications found</h3>
+                <p>Try adjusting your search keywords, category, or publication year filter.</p>
+                <a class="button button-navy" href="publications.php" id="publication-empty-reset">Reset Filters</a>
+            </div>
+        <?php endif; ?>
     </div>
 </section>
 <?php require_once __DIR__ . '/includes/footer.php'; ?>
-

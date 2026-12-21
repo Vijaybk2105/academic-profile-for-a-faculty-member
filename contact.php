@@ -1,97 +1,209 @@
 <?php
+
 declare(strict_types=1);
 
+// Bootstrap & handle POST BEFORE any HTML output so PRG redirects work cleanly
+require_once __DIR__ . '/includes/bootstrap.php';
+require_once __DIR__ . '/includes/contact_handler.php';
+
+$formState = handleContactForm();
+$errors = $formState['errors'];
+$success = $formState['success'];
+$emailNotice = $formState['email_notice'];
+$values = $formState['values'];
+
 $pageTitle = 'Contact';
+$pageDescription = 'Send an academic enquiry or contact ' . FACULTY_NAME . ' at ' . FACULTY_INSTITUTION . '.';
 $currentPage = 'contact.php';
 
-$errors = [];
-$success = '';
-$values = [
-    'full_name' => '',
-    'email' => '',
-    'phone' => '',
-    'subject' => '',
-    'message' => '',
-];
-
 require_once __DIR__ . '/includes/header.php';
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $token = $_POST['csrf_token'] ?? '';
-    if (!is_string($token) || !hash_equals($_SESSION['csrf_token'], $token)) {
-        $errors[] = 'Invalid security token. Please refresh the page and try again.';
-    }
-
-    foreach ($values as $field => $_) {
-        $input = $_POST[$field] ?? '';
-        $values[$field] = is_string($input) ? trim($input) : '';
-    }
-
-    if ($values['full_name'] === '' || strlen($values['full_name']) < 2 || strlen($values['full_name']) > 100) {
-        $errors[] = 'Full name must be between 2 and 100 characters.';
-    }
-    if (!filter_var($values['email'], FILTER_VALIDATE_EMAIL) || strlen($values['email']) > 150) {
-        $errors[] = 'Please enter a valid email address.';
-    }
-    if (!preg_match('/^[0-9+() -]{7,20}$/', $values['phone'])) {
-        $errors[] = 'Phone number must contain 7 to 20 valid characters.';
-    }
-    if ($values['subject'] === '' || strlen($values['subject']) < 3 || strlen($values['subject']) > 150) {
-        $errors[] = 'Subject must be between 3 and 150 characters.';
-    }
-    if ($values['message'] === '' || strlen($values['message']) < 10 || strlen($values['message']) > 2000) {
-        $errors[] = 'Message must be between 10 and 2,000 characters.';
-    }
-
-    if ($errors === []) {
-        try {
-            require_once __DIR__ . '/includes/database.php';
-            $statement = getDatabase()->prepare(
-                'INSERT INTO enquiries (full_name, email, phone, subject, message) VALUES (:full_name, :email, :phone, :subject, :message)'
-            );
-            $statement->execute([
-                ':full_name' => $values['full_name'],
-                ':email' => $values['email'],
-                ':phone' => $values['phone'],
-                ':subject' => $values['subject'],
-                ':message' => $values['message'],
-            ]);
-            $success = 'Thank you. Your enquiry has been recorded successfully.';
-            $values = array_fill_keys(array_keys($values), '');
-        } catch (Throwable $exception) {
-            error_log('Enquiry database error: ' . $exception->getMessage());
-            $errors[] = 'Your enquiry could not be saved. Please try again later.';
-        }
-    }
-}
 ?>
-<section class="page-hero"><div class="container"><span class="eyebrow">Get in Touch</span><h1>Contact</h1><p>For academic collaboration, student guidance, or general enquiries.</p></div></section>
+<section class="page-hero">
+    <div class="container">
+        <span class="eyebrow eyebrow-light">Get in Touch</span>
+        <h1>Contact &amp; Enquiry</h1>
+        <p>For research collaboration, academic mentorship, invited talks, workshops, or general enquiries.</p>
+    </div>
+</section>
+
 <section class="section">
     <div class="container contact-grid">
-        <aside class="contact-details">
+        <aside class="contact-details reveal-in">
             <h2>Academic Information</h2>
-            <div class="contact-item"><span>Email</span><a href="mailto:faculty.demo@example.edu">faculty.demo@example.edu</a></div>
-            <div class="contact-item"><span>Phone</span><a href="tel:+919876543210">+91 98765 43210</a></div>
-            <div class="contact-item"><span>Institution</span><p>Demo University of Technology<br>Department of Computer Science & Engineering<br>Bengaluru, Karnataka, India</p></div>
-            <div class="contact-note"><strong>Demonstration details</strong><p>These contact details are illustrative and should be replaced with real faculty information for a live deployment.</p></div>
-        </aside>
-        <div class="form-card">
-            <h2>Send an Enquiry</h2>
-            <?php if ($success !== ''): ?><div class="alert alert-success" role="status"><?= e($success) ?></div><?php endif; ?>
-            <?php if ($errors !== []): ?><div class="alert alert-error" role="alert"><strong>Please correct the following:</strong><ul><?php foreach ($errors as $error): ?><li><?= e($error) ?></li><?php endforeach; ?></ul></div><?php endif; ?>
-            <form method="post" action="contact.php" novalidate>
-                <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
-                <div class="form-grid">
-                    <div class="form-field"><label for="full_name">Full Name <span>*</span></label><input id="full_name" name="full_name" type="text" maxlength="100" required value="<?= e($values['full_name']) ?>"></div>
-                    <div class="form-field"><label for="email">Email <span>*</span></label><input id="email" name="email" type="email" maxlength="150" required value="<?= e($values['email']) ?>"></div>
-                    <div class="form-field"><label for="phone">Phone Number <span>*</span></label><input id="phone" name="phone" type="tel" maxlength="20" required value="<?= e($values['phone']) ?>"></div>
-                    <div class="form-field"><label for="subject">Subject <span>*</span></label><input id="subject" name="subject" type="text" maxlength="150" required value="<?= e($values['subject']) ?>"></div>
-                    <div class="form-field full-width"><label for="message">Message <span>*</span></label><textarea id="message" name="message" rows="6" maxlength="2000" required><?= e($values['message']) ?></textarea></div>
+            <p class="contact-intro">Feel free to submit an enquiry using the form. All messages are securely validated and recorded in SQLite.</p>
+
+            <div class="contact-item">
+                <span class="contact-icon"><?= icon('mail', 'icon icon-sm') ?></span>
+                <div>
+                    <span class="contact-label">Email</span>
+                    <a href="mailto:<?= e(FACULTY_EMAIL) ?>"><?= e(FACULTY_EMAIL) ?></a>
                 </div>
-                <button class="button button-gold" type="submit">Submit Enquiry</button>
+            </div>
+
+            <div class="contact-item">
+                <span class="contact-icon"><?= icon('phone', 'icon icon-sm') ?></span>
+                <div>
+                    <span class="contact-label">Phone</span>
+                    <a href="tel:<?= e(preg_replace('/[^0-9+]/', '', FACULTY_PHONE)) ?>"><?= e(FACULTY_PHONE) ?></a>
+                </div>
+            </div>
+
+            <div class="contact-item">
+                <span class="contact-icon"><?= icon('map-pin', 'icon icon-sm') ?></span>
+                <div>
+                    <span class="contact-label">Office &amp; Institution</span>
+                    <p><?= e(FACULTY_OFFICE) ?><br><?= e(FACULTY_DEPARTMENT) ?><br><?= e(FACULTY_INSTITUTION) ?><br><?= e(FACULTY_LOCATION) ?></p>
+                </div>
+            </div>
+
+            <div class="contact-item">
+                <span class="contact-icon"><?= icon('clock', 'icon icon-sm') ?></span>
+                <div>
+                    <span class="contact-label">Consultation Hours (Demo)</span>
+                    <p><?= e(FACULTY_OFFICE_HOURS) ?></p>
+                </div>
+            </div>
+
+            <div class="contact-note">
+                <strong>Demonstration Details</strong>
+                <p>Contact information shown here is illustrative. Email delivery notifications are disabled by default; enquiries are safely stored in the local SQLite database.</p>
+            </div>
+        </aside>
+
+        <div class="form-card reveal-in reveal-delay-1" id="enquiry-form">
+            <div class="form-card-head">
+                <h2>Send an Enquiry</h2>
+                <p>Fields marked with <span class="required-star">*</span> are required.</p>
+            </div>
+
+            <?php if ($success !== ''): ?>
+                <div class="alert alert-success" role="status">
+                    <?= icon('check', 'icon icon-sm') ?>
+                    <div>
+                        <strong><?= e($success) ?></strong>
+                        <?php if ($emailNotice !== ''): ?>
+                            <p class="alert-sub"><?= e($emailNotice) ?></p>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            <?php endif; ?>
+
+            <?php if ($errors !== []): ?>
+                <div class="alert alert-error" role="alert">
+                    <?= icon('alert', 'icon icon-sm') ?>
+                    <div>
+                        <strong>Please review and correct the following:</strong>
+                        <ul>
+                            <?php foreach ($errors as $error): ?>
+                                <li><?= e($error) ?></li>
+                            <?php endforeach; ?>
+                        </ul>
+                    </div>
+                </div>
+            <?php endif; ?>
+
+            <form method="post" action="contact.php" id="contact-form" novalidate>
+                <input type="hidden" name="csrf_token" value="<?= e(getCsrfToken()) ?>">
+
+                <!-- Honeypot field for basic automated bot filtering -->
+                <div class="hp-field" aria-hidden="true">
+                    <label for="website">Leave this field empty</label>
+                    <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label for="full_name">Full Name <span class="required-star">*</span></label>
+                        <input
+                            id="full_name"
+                            name="full_name"
+                            type="text"
+                            minlength="2"
+                            maxlength="100"
+                            required
+                            autocomplete="name"
+                            placeholder="e.g., Arjun Kumar"
+                            value="<?= e($values['full_name']) ?>"
+                        >
+                        <span class="field-error" id="full_name-error" aria-live="polite"></span>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="email">Email Address <span class="required-star">*</span></label>
+                        <input
+                            id="email"
+                            name="email"
+                            type="email"
+                            maxlength="150"
+                            required
+                            autocomplete="email"
+                            placeholder="e.g., arjun@university.edu"
+                            value="<?= e($values['email']) ?>"
+                        >
+                        <span class="field-error" id="email-error" aria-live="polite"></span>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="phone">Phone Number <span class="required-star">*</span></label>
+                        <input
+                            id="phone"
+                            name="phone"
+                            type="tel"
+                            minlength="7"
+                            maxlength="20"
+                            required
+                            autocomplete="tel"
+                            placeholder="e.g., +91 98765 43210"
+                            value="<?= e($values['phone']) ?>"
+                        >
+                        <span class="field-error" id="phone-error" aria-live="polite"></span>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="subject">Subject <span class="required-star">*</span></label>
+                        <input
+                            id="subject"
+                            name="subject"
+                            type="text"
+                            minlength="3"
+                            maxlength="150"
+                            required
+                            placeholder="e.g., Research Collaboration Enquiry"
+                            value="<?= e($values['subject']) ?>"
+                        >
+                        <span class="field-error" id="subject-error" aria-live="polite"></span>
+                    </div>
+
+                    <div class="form-field full-width">
+                        <div class="label-row">
+                            <label for="message">Message <span class="required-star">*</span></label>
+                            <span class="char-counter" id="message-counter">0 / 2000</span>
+                        </div>
+                        <textarea
+                            id="message"
+                            name="message"
+                            rows="6"
+                            minlength="10"
+                            maxlength="2000"
+                            required
+                            placeholder="Write your enquiry details here (minimum 10 characters)..."
+                        ><?= e($values['message']) ?></textarea>
+                        <span class="field-error" id="message-error" aria-live="polite"></span>
+                    </div>
+                </div>
+
+                <div class="form-footer">
+                    <button class="button button-gold" type="submit" id="contact-submit">
+                        <?= icon('send', 'icon icon-sm') ?>
+                        <span>Submit Enquiry</span>
+                    </button>
+                    <p class="form-privacy-note">
+                        <?= icon('shield', 'icon icon-xs') ?>
+                        Protected with CSRF verification, server-side validation &amp; prepared SQLite statements.
+                    </p>
+                </div>
             </form>
         </div>
     </div>
 </section>
 <?php require_once __DIR__ . '/includes/footer.php'; ?>
-

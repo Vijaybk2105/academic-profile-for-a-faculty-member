@@ -1,16 +1,131 @@
 <?php
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/includes/bootstrap.php';
+require_once __DIR__ . '/includes/repositories.php';
+
 $pageTitle = 'Achievements';
+$pageDescription = 'Awards, research grants, certifications, leadership roles, and workshops for ' . FACULTY_NAME . '.';
 $currentPage = 'achievements.php';
+
+$selectedCategory = is_string($_GET['category'] ?? null) ? trim($_GET['category']) : 'all';
+$achievements = [];
+$categories = [];
+$totalAchievementsCount = 0;
+$dbError = '';
+
+try {
+    $categories = getAchievementCategories();
+    $totalAchievementsCount = count(getAchievements());
+    $achievements = getAchievements($selectedCategory);
+} catch (Throwable $exception) {
+    error_log('Achievements page database error: ' . $exception->getMessage());
+    $dbError = 'Unable to load achievements from the database right now. Please try again later.';
+}
+
+function achievementIconName(string $category): string
+{
+    return match ($category) {
+        'Award' => 'award',
+        'Research' => 'flask',
+        'Certification' => 'certificate',
+        'Workshop & Conference' => 'users',
+        'Leadership' => 'graduation',
+        default => 'award',
+    };
+}
+
+$grouped = [];
+foreach ($achievements as $row) {
+    $grouped[(string) $row['category']][] = $row;
+}
+
 require_once __DIR__ . '/includes/header.php';
 ?>
-<section class="page-hero"><div class="container"><span class="eyebrow">Recognition & Growth</span><h1>Achievements</h1><p>Demonstration awards, certifications, and academic accomplishments.</p></div></section>
+<section class="page-hero">
+    <div class="container">
+        <span class="eyebrow eyebrow-light">Recognition &amp; Milestones</span>
+        <h1>Achievements</h1>
+        <p>Demonstration awards, research recognitions, certifications, and academic leadership milestones.</p>
+    </div>
+</section>
+
 <section class="section">
     <div class="container">
-        <div class="achievement-group"><div class="achievement-title"><span>01</span><h2>Awards & Recognitions</h2></div><div class="achievement-grid"><article><h3>Best Faculty Mentor Award</h3><p>Demo University · 2024</p><span>Recognized for excellence in student project mentorship.</span></article><article><h3>Research Excellence Recognition</h3><p>Department of CSE · 2022</p><span>For sustained contributions to applied AI research.</span></article></div></div>
-        <div class="achievement-group"><div class="achievement-title"><span>02</span><h2>Academic & Research Achievements</h2></div><div class="achievement-grid"><article><h3>Principal Investigator</h3><p>Demonstration funded project · 2023</p><span>Led a multidisciplinary project on responsible educational analytics.</span></article><article><h3>Research Guide</h3><p>Doctoral Research · 2021–Present</p><span>Guided demonstration doctoral candidates in intelligent systems.</span></article></div></div>
-        <div class="achievement-group"><div class="achievement-title"><span>03</span><h2>Certifications</h2></div><div class="achievement-grid"><article><h3>Advanced AI & Data Science</h3><p>Professional Certification · 2024</p><span>Completed advanced applied machine learning coursework.</span></article><article><h3>Outcome-Based Education</h3><p>Academic Certification · 2022</p><span>Curriculum design and assessment certification.</span></article></div></div>
-        <div class="achievement-group"><div class="achievement-title"><span>04</span><h2>Workshops & Conferences</h2></div><div class="achievement-grid"><article><h3>National AI Educators Workshop</h3><p>Resource Person · 2024</p><span>Delivered a session on teaching explainable AI.</span></article><article><h3>International Computing Conference</h3><p>Session Chair · 2023</p><span>Chaired a session on trustworthy and responsible computing.</span></article></div></div>
+        <?php if ($dbError !== ''): ?>
+            <div class="alert alert-error" role="alert">
+                <?= icon('alert', 'icon icon-sm') ?>
+                <span><?= e($dbError) ?></span>
+            </div>
+        <?php else: ?>
+            <div class="filter-pills reveal-in" role="tablist" aria-label="Filter achievements by category" id="achievement-filters">
+                <a
+                    class="filter-pill<?= $selectedCategory === 'all' ? ' active' : '' ?>"
+                    href="achievements.php"
+                    data-achievement-filter="all"
+                >All Milestones (<?= $totalAchievementsCount ?>)</a>
+                <?php foreach ($categories as $category): ?>
+                    <a
+                        class="filter-pill<?= $selectedCategory === $category ? ' active' : '' ?>"
+                        href="achievements.php?category=<?= urlencode($category) ?>"
+                        data-achievement-filter="<?= e($category) ?>"
+                    ><?= e($category) ?></a>
+                <?php endforeach; ?>
+            </div>
+
+            <div class="section-subheading">
+                <span class="eyebrow">Chronological View</span>
+                <h2>Achievement Timeline</h2>
+            </div>
+
+            <div class="achievement-timeline" id="achievement-timeline">
+                <?php foreach ($achievements as $item): ?>
+                    <article class="ach-timeline-item reveal" data-category="<?= e($item['category']) ?>">
+                        <div class="ach-timeline-marker">
+                            <span><?= icon(achievementIconName((string) $item['category']), 'icon icon-sm') ?></span>
+                        </div>
+                        <div class="ach-timeline-card">
+                            <div class="ach-card-top">
+                                <span class="badge badge-type"><?= e($item['category']) ?></span>
+                                <span class="pub-year-tag"><?= (int) $item['achievement_year'] ?></span>
+                            </div>
+                            <h3><?= e($item['title']) ?></h3>
+                            <p class="ach-org"><?= e($item['organisation']) ?></p>
+                            <p class="ach-desc"><?= e($item['description']) ?></p>
+                        </div>
+                    </article>
+                <?php endforeach; ?>
+            </div>
+
+            <div class="divider-space"></div>
+
+            <div class="section-subheading">
+                <span class="eyebrow">By Category</span>
+                <h2>Awards &amp; Certifications Overview</h2>
+            </div>
+
+            <div class="achievement-cards-grid" id="achievement-cards">
+                <?php foreach ($achievements as $item): ?>
+                    <article class="award-card reveal" data-category="<?= e($item['category']) ?>">
+                        <div class="award-card-head">
+                            <span class="icon-box icon-box-gold"><?= icon(achievementIconName((string) $item['category']), 'icon') ?></span>
+                            <span class="pub-year-tag"><?= (int) $item['achievement_year'] ?></span>
+                        </div>
+                        <span class="badge badge-neutral"><?= e($item['category']) ?></span>
+                        <h3><?= e($item['title']) ?></h3>
+                        <p class="ach-org"><?= e($item['organisation']) ?></p>
+                        <p class="ach-desc"><?= e($item['description']) ?></p>
+                    </article>
+                <?php endforeach; ?>
+            </div>
+
+            <div class="empty-state" id="achievement-empty"<?= $achievements !== [] ? ' hidden' : '' ?>>
+                <?= icon('award', 'icon icon-lg') ?>
+                <h3>No achievements found in this category</h3>
+                <a class="button button-navy" href="achievements.php">Show All Achievements</a>
+            </div>
+        <?php endif; ?>
     </div>
 </section>
 <?php require_once __DIR__ . '/includes/footer.php'; ?>
-
