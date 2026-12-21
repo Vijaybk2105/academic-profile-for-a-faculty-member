@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 760" role="img" aria-labelledby="title desc">
+  <title id="title">Demonstration faculty portrait</title>
+  <desc id="desc">Stylized professional portrait of a female faculty member.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#dce5ed"/><stop offset="1" stop-color="#f8f5ed"/></linearGradient>
+    <linearGradient id="coat" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#102a43"/><stop offset="1" stop-color="#1f4b68"/></linearGradient>
+  </defs>
+  <rect width="640" height="760" fill="url(#bg)"/>
+  <circle cx="320" cy="282" r="176" fill="#d2a679"/>
+  <path d="M146 284c0-137 73-223 174-223 115 0 185 93 185 223-45-34-72-90-73-156-67 67-154 105-286 156z" fill="#1d2433"/>
+  <ellipse cx="320" cy="308" rx="137" ry="161" fill="#d8ad84"/>
+  <path d="M190 274c28-76 92-124 157-128 68-4 121 35 150 109-66-47-139-62-307 19z" fill="#242936"/>
+  <ellipse cx="268" cy="304" rx="11" ry="8" fill="#242936"/><ellipse cx="372" cy="304" rx="11" ry="8" fill="#242936"/>
+  <path d="M298 366c15 10 31 10 46 0" fill="none" stroke="#8d4f48" stroke-width="7" stroke-linecap="round"/>
+  <path d="M135 760c17-170 89-248 185-248 96 0 168 78 185 248z" fill="url(#coat)"/>
+  <path d="M249 530l71 79 71-79 37 230H212z" fill="#f8f6f1"/>
+  <path d="M250 530l70 79-88 78-46-121zM390 530l-70 79 89 78 45-121z" fill="#d8b458"/>
+  <circle cx="320" cy="648" r="10" fill="#d8b458"/>
+</svg>
+
