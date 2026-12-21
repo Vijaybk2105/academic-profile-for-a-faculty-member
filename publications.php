@@ -16,11 +16,13 @@ $selectedYear = is_string($_GET['year'] ?? null) ? trim($_GET['year']) : 'all';
 $publications = [];
 $categories = [];
 $years = [];
+$totalPublicationsCount = 0;
 $dbError = '';
 
 try {
     $categories = getPublicationCategories();
     $years = getPublicationYears();
+    $totalPublicationsCount = count(getPublications());
     $publications = getPublications($searchQuery, $selectedCategory, $selectedYear);
 } catch (Throwable $exception) {
     error_log('Publications page database error: ' . $exception->getMessage());
@@ -149,10 +151,12 @@ require_once __DIR__ . '/includes/header.php';
             </div>
 
             <div class="empty-state" id="publication-empty"<?= $publications !== [] ? ' hidden' : '' ?>>
-                <?= icon('search', 'icon icon-lg') ?>
-                <h3>No matching publications found</h3>
-                <p>Try adjusting your search keywords, category, or publication year filter.</p>
-                <a class="button button-navy" href="publications.php" id="publication-empty-reset">Reset Filters</a>
+                <?= icon($totalPublicationsCount === 0 ? 'book' : 'search', 'icon icon-lg') ?>
+                <h3><?= $totalPublicationsCount === 0 ? 'No publications available' : 'No matching publications found' ?></h3>
+                <p><?= $totalPublicationsCount === 0 ? 'There are currently no publication records in the database.' : 'Try adjusting your search keywords, category, or publication year filter.' ?></p>
+                <?php if ($totalPublicationsCount > 0): ?>
+                    <a class="button button-navy" href="publications.php" id="publication-empty-reset">Reset Filters</a>
+                <?php endif; ?>
             </div>
         <?php endif; ?>
     </div>

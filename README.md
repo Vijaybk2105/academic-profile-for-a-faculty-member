@@ -20,13 +20,19 @@
 ### Prerequisites
 - PHP 8.1+ with `pdo_sqlite` enabled (`extension=pdo_sqlite` in `php.ini`).
 
-### Option 1: Using default PHP configuration (when `pdo_sqlite` is enabled)
+### Option 1: One-command launch script (Recommended on Windows)
+```powershell
+.\start-server.ps1
+```
+Or double-click `start-server.bat`. Both scripts automatically initialize SQLite, enable `pdo_sqlite`, and launch with `router.php`.
+
+### Option 2: Using default PHP configuration (when `pdo_sqlite` is enabled in `php.ini`)
 ```powershell
 php database/init.php
 php -S 127.0.0.1:8000 router.php
 ```
 
-### Option 2: Windows PHP where `extension_dir` is not yet configured in `php.ini`
+### Option 3: Windows PHP where `extension_dir` is not yet configured in `php.ini`
 ```powershell
 php -d extension_dir="C:\Program Files\php-8.5.12\ext" -d extension=pdo_sqlite database/init.php
 php -d extension_dir="C:\Program Files\php-8.5.12\ext" -d extension=pdo_sqlite -S 127.0.0.1:8000 router.php

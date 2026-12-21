@@ -169,10 +169,12 @@ require_once __DIR__ . '/includes/header.php';
             </div>
 
             <div class="empty-state" id="patent-empty"<?= $patents !== [] ? ' hidden' : '' ?>>
-                <?= icon('search', 'icon icon-lg') ?>
-                <h3>No matching patent records found</h3>
-                <p>Try a different keyword or clear the status filter.</p>
-                <a class="button button-navy" href="patents.php" id="patent-empty-reset">Reset Filters</a>
+                <?= icon($allPatentsCount === 0 ? 'lightbulb' : 'search', 'icon icon-lg') ?>
+                <h3><?= $allPatentsCount === 0 ? 'No patent records available' : 'No matching patent records found' ?></h3>
+                <p><?= $allPatentsCount === 0 ? 'There are currently no patent records in the database.' : 'Try a different keyword or clear the status filter.' ?></p>
+                <?php if ($allPatentsCount > 0): ?>
+                    <a class="button button-navy" href="patents.php" id="patent-empty-reset">Reset Filters</a>
+                <?php endif; ?>
             </div>
         <?php endif; ?>
     </div>

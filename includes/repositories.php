@@ -19,8 +19,16 @@ function getPublications(?string $search = null, ?string $category = null, ?stri
 
     if ($search !== null && trim($search) !== '') {
         $term = '%' . trim($search) . '%';
-        $sql .= ' AND (title LIKE :search OR authors LIKE :search OR journal_name LIKE :search OR COALESCE(doi, \'\') LIKE :search)';
-        $params[':search'] = $term;
+        $sql .= ' AND (
+            title LIKE :search_title
+            OR authors LIKE :search_authors
+            OR journal_name LIKE :search_journal
+            OR COALESCE(doi, \'\') LIKE :search_doi
+        )';
+        $params[':search_title'] = $term;
+        $params[':search_authors'] = $term;
+        $params[':search_journal'] = $term;
+        $params[':search_doi'] = $term;
     }
 
     if ($category !== null && $category !== '' && $category !== 'all') {
@@ -90,8 +98,16 @@ function getPatents(?string $search = null, ?string $status = null): array
 
     if ($search !== null && trim($search) !== '') {
         $term = '%' . trim($search) . '%';
-        $sql .= ' AND (patent_title LIKE :search OR patent_number LIKE :search OR inventors LIKE :search OR description LIKE :search)';
-        $params[':search'] = $term;
+        $sql .= ' AND (
+            patent_title LIKE :search_title
+            OR patent_number LIKE :search_number
+            OR inventors LIKE :search_inventors
+            OR description LIKE :search_description
+        )';
+        $params[':search_title'] = $term;
+        $params[':search_number'] = $term;
+        $params[':search_inventors'] = $term;
+        $params[':search_description'] = $term;
     }
 
     if ($status !== null && $status !== '' && $status !== 'all') {

@@ -122,8 +122,11 @@ require_once __DIR__ . '/includes/header.php';
 
             <div class="empty-state" id="achievement-empty"<?= $achievements !== [] ? ' hidden' : '' ?>>
                 <?= icon('award', 'icon icon-lg') ?>
-                <h3>No achievements found in this category</h3>
-                <a class="button button-navy" href="achievements.php">Show All Achievements</a>
+                <h3><?= $totalAchievementsCount === 0 ? 'No records available' : 'No achievements found in this category' ?></h3>
+                <p><?= $totalAchievementsCount === 0 ? 'There are currently no achievement records in the database.' : 'Select another category pill or view all milestones.' ?></p>
+                <?php if ($totalAchievementsCount > 0): ?>
+                    <a class="button button-navy" href="achievements.php">Show All Achievements</a>
+                <?php endif; ?>
             </div>
         <?php endif; ?>
     </div>

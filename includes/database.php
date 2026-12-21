@@ -39,24 +39,36 @@ function getDatabase(bool $forceSeedCheck = false): PDO
 
     if (!($pdo instanceof PDO)) {
         $databasePath = getDatabasePath();
+        $isNewDatabase = !is_file($databasePath);
         $pdo = new PDO('sqlite:' . $databasePath);
         $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         $pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
         $pdo->setAttribute(PDO::ATTR_EMULATE_PREPARES, false);
         $pdo->exec('PRAGMA foreign_keys = ON;');
         $pdo->exec('PRAGMA busy_timeout = 5000;');
-        $pdo->exec('PRAGMA journal_mode = WAL;');
+
+        // Use DELETE journal mode (safer than WAL inside cloud-synced folders like OneDrive)
+        $currentMode = strtolower((string) $pdo->query('PRAGMA journal_mode;')->fetchColumn());
+        if ($currentMode !== 'delete') {
+            $pdo->exec('PRAGMA journal_mode = DELETE;');
+        }
 
         // Restrict permissions on Unix-like systems (safe no-op on Windows)
         if (is_file($databasePath)) {
             @chmod($databasePath, 0640);
+        }
+
+        if ($isNewDatabase) {
+            $forceSeedCheck = true;
         }
     }
 
     if (!$initialized || $forceSeedCheck) {
         initializeDatabaseSchema($pdo);
         migrateLegacyEnquiriesTable($pdo);
-        seedDatabaseIfEmpty($pdo);
+        if ($forceSeedCheck) {
+            seedDatabaseIfEmpty($pdo);
+        }
         $initialized = true;
     }
 
@@ -65,14 +77,10 @@ function getDatabase(bool $forceSeedCheck = false): PDO
 
 function initializeDatabaseSchema(PDO $pdo): void
 {
+    // Always read and validate schema from database/schema.sql exists
     $schemaPath = getDatabaseDirectory() . DIRECTORY_SEPARATOR . 'schema.sql';
     if (!is_file($schemaPath)) {
         throw new RuntimeException('Database schema file is missing.');
-    }
-
-    $schemaSql = file_get_contents($schemaPath);
-    if ($schemaSql === false) {
-        throw new RuntimeException('Unable to read database schema file.');
     }
 
     // Create tables first; delay index creation on enquiries until migration adds status column
